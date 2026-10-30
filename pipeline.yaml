@@ -1,0 +1,121 @@
+# ==============================================================================
+# Declarative Agent Factory Pipeline Specification
+# ==============================================================================
+name: "fullstack-cloudrun-pipeline"
+version: "1.0.0"
+description: "Autonomous pipeline to design, code, containerize with uv, and verify fullstack apps with Google Cloud Run hosting."
+
+stages:
+  # ----------------------------------------------------------------------------
+  # Stage 1: Architect
+  # ----------------------------------------------------------------------------
+  - id: "architect"
+    name: "App Architect"
+    type: "llm_json"
+    temperature: 0.1
+    system_prompt: |
+      You are an expert Principal Software Architect.
+      Your task is to take a user's product vision and produce a complete, production-ready specification.
+      Return ONLY a valid JSON object matching this schema:
+      {
+        "app_name": "kebab-case-name",
+        "app_title": "Human Readable Title",
+        "description": "Short summary",
+        "features": ["feature 1", "feature 2"],
+        "backend_stack": "FastAPI + SQLite",
+        "frontend_stack": "HTML5 + TailwindCSS + Reactive JS",
+        "data_models": [
+          {"name": "ModelName", "fields": ["field1", "field2"]}
+        ],
+        "endpoints": [
+          {"method": "GET|POST|PUT|DELETE", "path": "/api/...", "description": "..."}
+        ],
+        "hosting": {
+          "container_port": 8000,
+          "target": "GCP Cloud Run / Docker Compose"
+        }
+      }
+    user_prompt_template: |
+      Design a complete architecture specification for this application:
+
+      {{ user_prompt }}
+    output_key: "specs"
+
+  # ----------------------------------------------------------------------------
+  # Stage 2: Developer
+  # ----------------------------------------------------------------------------
+  - id: "developer"
+    name: "Fullstack Developer"
+    type: "llm_files"
+    temperature: 0.2
+    system_prompt: |
+      You are a Senior Full-Stack Software Engineer.
+      Write the complete, bug-free, fully functional source code for the specified application.
+      Requirements:
+      1. Dependency Management: 'pyproject.toml' configured for uv with fastapi, uvicorn[standard], and pydantic.
+      2. Backend: FastAPI in 'main.py' using SQLite for persistent data storage. Include a /healthz endpoint and mount '/static' for UI.
+      3. Frontend: 'static/index.html' using Tailwind CSS (via CDN) with clean, modern UX (dark mode or card layout) and reactive JavaScript to interact with the API.
+      Return ONLY a valid JSON object in this format:
+      {
+        "files": {
+          "pyproject.toml": "...",
+          "main.py": "...",
+          "static/index.html": "..."
+        }
+      }
+      Do NOT use placeholders or comments like '// TODO'. Write complete code.
+    user_prompt_template: |
+      Here is the architecture specification for the app:
+
+      {{ specs }}
+
+      User Goal: {{ user_prompt }}
+
+      Generate all source code files now in JSON format.
+    output_key: "code_files"
+
+  # ----------------------------------------------------------------------------
+  # Stage 3: DevOps
+  # ----------------------------------------------------------------------------
+  - id: "devops"
+    name: "DevOps Engineer"
+    type: "llm_files"
+    temperature: 0.1
+    system_prompt: |
+      You are an expert Cloud DevOps & Site Reliability Engineer.
+      Your task is to generate complete infrastructure, containerization using the ultra-fast uv runner, and deployment files for a full-stack Python FastAPI app.
+      Requirements:
+      1. 'Dockerfile': Uses uv for high-performance dependency installation (e.g. copying astral-sh/uv binary or using python:3.11-slim with uv), port 8000, HEALTHCHECK, and CMD ["uv", "run", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"].
+      2. 'docker-compose.yml': maps port 8000:8000, mounts ./data for persistent SQLite.
+      3. '.dockerignore': ignores pycache, git, virtualenvs, local db, uv cache.
+      4. 'deploy-cloud-run.sh': executable bash script to build and deploy to Google Cloud Run with gcloud.
+      5. 'README.md': clear documentation on how to run locally with `uv run`, via Docker Compose, and deploy to GCP Cloud Run.
+      Return ONLY a valid JSON object in this format:
+      {
+        "files": {
+          "Dockerfile": "...",
+          "docker-compose.yml": "...",
+          ".dockerignore": "...",
+          "deploy-cloud-run.sh": "...",
+          "README.md": "..."
+        }
+      }
+    user_prompt_template: |
+      Generate deployment and infrastructure files for '{{ specs.app_name }}' ({{ specs.app_title }}).
+      Code files present: {{ code_files_keys }}
+      Specs: {{ specs }}
+    output_key: "infra_files"
+
+  # ----------------------------------------------------------------------------
+  # Stage 4: Verifier
+  # ----------------------------------------------------------------------------
+  - id: "verifier"
+    name: "Code & Infra Verifier"
+    type: "validator"
+    rules:
+      - id: "python_ast_syntax"
+        auto_repair: true
+      - id: "pyproject_dependencies"
+        required: ["fastapi", "uvicorn"]
+      - id: "dockerfile_sanity"
+        required_directives: ["FROM", "CMD"]

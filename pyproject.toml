@@ -1,0 +1,25 @@
+[project]
+name = "agent-factory"
+version = "0.1.0"
+description = "Autonomous Agent Factory to synthesize fullstack apps and cloud hosting infrastructure using open-source LLMs"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pyyaml>=6.0.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+agent-factory = "cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["llm", "stages"]
+only-include = ["llm", "stages", "cli.py", "config.py", "engine.py", "pipeline_loader.py"]
