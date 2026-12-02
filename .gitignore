@@ -4,4 +4,5 @@ __pycache__/
 .venv/
 .env
 data/
-generated_apps/*/data/
+.local_artifacts/
+generated_apps/

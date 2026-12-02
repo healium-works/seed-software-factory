@@ -1,0 +1,80 @@
+# Seed-level workflow definition (v1)
+# Each step runs in its own container on a fresh shallow clone of the target repo.
+# Handoff between steps happens exclusively via Firestore (metadata/manifests) and GCS (artifacts).
+
+version: "seed-v1"
+name: "seed-code-and-test"
+description: "Analyze an existing repo, plan changes, generate patch.diff, run baseline vs patched tests, and review."
+
+steps:
+  - name: "analyze"
+    kind: "agent"
+    description: "Build deterministic repo map, select relevant files, and produce structured codebase analysis."
+    agent: "analyzer"
+    model: "claude-sonnet-4-20250514"
+    max_attempts: 2
+    timeout_seconds: 600
+    inputs: []
+    outputs:
+      - "repo-map.json"
+      - "output.json"
+      - "logs.txt"
+
+  - name: "plan"
+    kind: "agent"
+    description: "Produce a bounded change plan (files to edit/create, approach, test strategy, risks)."
+    agent: "planner"
+    model: "claude-sonnet-4-20250514"
+    max_attempts: 2
+    timeout_seconds: 600
+    inputs:
+      - "analyze:output.json"
+      - "analyze:repo-map.json"
+    outputs:
+      - "output.json"
+      - "logs.txt"
+
+  - name: "generate"
+    kind: "agent"
+    description: "Generate structured edits for planned files and tests, apply them, and emit patch.diff."
+    agent: "generator"
+    model: "claude-sonnet-4-20250514"
+    max_attempts: 2
+    timeout_seconds: 900
+    inputs:
+      - "analyze:output.json"
+      - "plan:output.json"
+    outputs:
+      - "output.json"
+      - "patch.diff"
+      - "logs.txt"
+
+  - name: "test"
+    kind: "deterministic"
+    description: "Run baseline lint/tests on untouched repo, apply patch.diff, re-run, and compare results."
+    max_attempts: 2
+    timeout_seconds: 1200
+    inputs:
+      - "analyze:repo-map.json"
+      - "generate:patch.diff"
+    outputs:
+      - "results.json"
+      - "report.md"
+      - "logs.txt"
+
+  - name: "review"
+    kind: "agent"
+    description: "Review patch.diff against spec, plan, and test results."
+    agent: "reviewer"
+    model: "claude-sonnet-4-20250514"
+    max_attempts: 2
+    timeout_seconds: 600
+    inputs:
+      - "plan:output.json"
+      - "generate:patch.diff"
+      - "test:results.json"
+      - "test:report.md"
+    outputs:
+      - "output.json"
+      - "report.md"
+      - "logs.txt"
