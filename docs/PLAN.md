@@ -68,7 +68,7 @@ Defined declaratively in [workflows/seed-v1.yaml](../workflows/seed-v1.yaml):
 | Milestone | Scope | Status | Exit Criteria |
 | :--- | :--- | :---: | :--- |
 | **[M0](milestones/M0-foundations.md)** | Package layout, contracts, `seed-v1.yaml`, stores, GCP provisioning, pre-PR skill | Complete | 11 unit tests + 6-tier pre-PR audit passing; Firestore, GCS, Artifact Registry provisioned |
-| **[M1](milestones/M1-analyze-step.md)** | `analyze` step end to end + step Dockerfile | Next | `analyze` clones a real repo, runs 2-pass Claude analysis, uploads artifacts, writes status/cost |
+| **[M1](milestones/M1-analyze-step.md)** | `analyze` step end to end + step Dockerfile | In Progress | `analyze` clones a real repo, runs 2-pass Claude analysis, uploads artifacts, writes status/cost |
 | **[M2](milestones/M2-orchestrator-cloud-run.md)** | Orchestrator lease loop + `CloudRunJobRunner` + `plan` step | Planned | `analyze -> plan` chains on Cloud Run Jobs; crash + restart resumes without duplicate work |
 | **[M3](milestones/M3-control-plane-api.md)** | FastAPI Control Plane + accounts/roles + signed artifact URLs | Planned | Submit spec, list/get sessions, stream status, fetch artifacts over HTTP on Cloud Run |
 | **[M4](milestones/M4-remaining-steps.md)** | `generate`, `test`, `review` steps | Planned | End-to-end spec -> `patch.diff` + reports verified on one Python and one Node.js repo |

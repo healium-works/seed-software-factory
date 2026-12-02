@@ -1,6 +1,6 @@
 # Milestone M1: `analyze` Step End to End
 
-**Status:** Next (work in a dedicated feature branch, e.g. `feat/m1-analyze-step`)
+**Status:** In Progress (`feat/m1-analyze-step`)
 
 ## Goal
 Implement the complete `analyze` step runtime so a single containerised step can clone an existing GitHub repository, detect its Python/Node.js toolchain deterministically, run two-pass Claude analysis, upload immutable artifacts (`repo-map.json`, `output.json`, `logs.txt`), and record status, manifest, and token/cost usage in the session store.
